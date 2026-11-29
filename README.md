@@ -28,7 +28,7 @@ The controller decides what to build; the builder builds it, and knows nothing e
 
 ## How it works
 
-The controller's Designer defines the RTE images, and the builder builds each one as a job the controller hands it:
+The controller's Designer defines the RTE images; the builder builds each one as a job:
 
 - **Defined in the Designer:** it writes each runtime environment's Dockerfile
 - **A build is a job:** handed to an online builder, its log and result coming back as the job's
