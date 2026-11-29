@@ -14,12 +14,14 @@ import (
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
+	"crypto/tls"
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
 	"encoding/pem"
 	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 	"time"
 
@@ -259,6 +261,8 @@ func hostKey(host string) string {
 //	digest: its digest ; empty : read from the registry.
 //	signer: the key.
 //	login: the registry's login (its http:// address : no TLS).
+//	skipVerify: true : the registry's certificate is not checked (its TLS check off, a
+//	self-signed one).
 //
 // Returns:
 //
@@ -267,7 +271,7 @@ func hostKey(host string) string {
 // Errors:
 //
 //	When the reference is no image's, the registry refuses, or the key cannot sign.
-func Image(ref, digest string, signer crypto.Signer, login *registry.Login) (string, error) {
+func Image(ref, digest string, signer crypto.Signer, login *registry.Login, skipVerify bool) (string, error) {
 	var opts []name.Option
 	if registry.Insecure(login) {
 		opts = append(opts, name.Insecure)
@@ -277,6 +281,9 @@ func Image(ref, digest string, signer crypto.Signer, login *registry.Login) (str
 		return "", fmt.Errorf("'%s' is no image reference: %w", ref, err)
 	}
 	ropts := []remote.Option{remote.WithAuthFromKeychain(keychain{login})}
+	if skipVerify {
+		ropts = append(ropts, remote.WithTransport(uncheckedTransport()))
+	}
 	repo := parsed.Context()
 
 	// step 1 : the image's manifest, as its subject (its digest, its type and size)
@@ -337,4 +344,16 @@ func Image(ref, digest string, signer crypto.Signer, login *registry.Login) (str
 		return "", fmt.Errorf("the signature cannot be pushed: %w", err)
 	}
 	return repo.Digest(subject.Digest.String()).String(), nil
+}
+
+// uncheckedTransport is the default transport without the registry's certificate checked : a
+// registry whose TLS check is off (a self-signed certificate).
+//
+// Returns:
+//
+//	The transport.
+func uncheckedTransport() http.RoundTripper {
+	t := http.DefaultTransport.(*http.Transport).Clone()
+	t.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} //nolint:gosec // the registry's TLS check off, asked for
+	return t
 }

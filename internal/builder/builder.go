@@ -214,6 +214,29 @@ type spec struct {
 	// SBOM and Sign are truthy values (a controller may send 1 or true).
 	SBOM any `json:"sbom"`
 	Sign any `json:"sign"`
+	// TLSVerify is the registry's TLS check (Connections > Registries) : false pushes and signs
+	// without checking its certificate (a self-signed one) ; none : checked.
+	TLSVerify any `json:"tlsVerify"`
+}
+
+// skipsTLSCheck tells whether a build's registry certificate is left unchecked : its TLS check
+// turned off, sent as false (or 0, or "false").
+//
+// Args:
+//
+//	v: the spec's tlsVerify.
+//
+// Returns:
+//
+//	True when the certificate is not checked ; a missing value checks it.
+func skipsTLSCheck(v any) bool {
+	if v == nil {
+		return false
+	}
+	if s, ok := v.(string); ok {
+		return s == "false" || s == "0"
+	}
+	return !truthy(v)
 }
 
 // secrets are a build's secrets, sealed for this builder.
@@ -359,7 +382,7 @@ func (b *Builder) runBuild(ctx context.Context, jobID int64, s spec, sec secrets
 	w := &lineWriter{b: b, jobID: jobID}
 	digest, err := buildRun(ctx, buildkit.Build{
 		Context: ctxDir, DockerConfig: conf, Ref: s.Ref, Platforms: platforms,
-		SBOM: truthy(s.SBOM), Insecure: registry.Insecure(sec.Registry),
+		SBOM: truthy(s.SBOM), Insecure: registry.Insecure(sec.Registry) || skipsTLSCheck(s.TLSVerify),
 	}, w)
 	w.flush()
 	if b.wasAborted(jobID) {
@@ -387,7 +410,7 @@ func (b *Builder) runBuild(ctx context.Context, jobID int64, s spec, sec secrets
 			b.say(jobID, message, "stderr")
 			return
 		}
-		signed, err := signImage(s.Ref, digest, signer, sec.Registry)
+		signed, err := signImage(s.Ref, digest, signer, sec.Registry, skipsTLSCheck(s.TLSVerify))
 		if err != nil {
 			message = fmt.Sprintf("the image was pushed but could not be signed: %v", err)
 			b.say(jobID, message, "stderr")

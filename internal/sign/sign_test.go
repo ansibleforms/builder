@@ -276,7 +276,7 @@ func TestImage(t *testing.T) {
 	host, ref, d := testRegistry(t, nil)
 	login := &registry2.Login{URL: "http://" + host, User: "u", Password: "p"}
 	for _, c := range []struct{ ref, digest string }{{ref, d}, {ref, ""}, {host + "/af/rte@" + d, ""}} {
-		got, err := Image(c.ref, c.digest, signer(t), login)
+		got, err := Image(c.ref, c.digest, signer(t), login, false)
 		if err != nil {
 			t.Fatalf("%v: %v", c, err)
 		}
@@ -299,13 +299,13 @@ func TestImage(t *testing.T) {
 // cannot sign, and a registry that refuses the bundle or the manifest.
 func TestImageFailures(t *testing.T) {
 	host, ref, d := testRegistry(t, nil)
-	if _, err := Image("Not A Ref", "", signer(t), nil); err == nil || !strings.Contains(err.Error(), "no image reference") {
+	if _, err := Image("Not A Ref", "", signer(t), nil, false); err == nil || !strings.Contains(err.Error(), "no image reference") {
 		t.Errorf("no reference: %v", err)
 	}
-	if _, err := Image(host+"/af/none:1", "", signer(t), nil); err == nil || !strings.Contains(err.Error(), "cannot be read") {
+	if _, err := Image(host+"/af/none:1", "", signer(t), nil, false); err == nil || !strings.Contains(err.Error(), "cannot be read") {
 		t.Errorf("no image: %v", err)
 	}
-	if _, err := Image(ref, d, broken{signErr: true}, nil); err == nil {
+	if _, err := Image(ref, d, broken{signErr: true}, nil, false); err == nil {
 		t.Error("a key that cannot sign")
 	}
 	for what, refuse := range map[string]func(*http.Request) bool{
@@ -315,7 +315,7 @@ func TestImageFailures(t *testing.T) {
 		},
 	} {
 		_, ref, d := testRegistry(t, refuse)
-		if _, err := Image(ref, d, signer(t), nil); err == nil || !strings.Contains(err.Error(), "cannot be pushed") {
+		if _, err := Image(ref, d, signer(t), nil, false); err == nil || !strings.Contains(err.Error(), "cannot be pushed") {
 			t.Errorf("%s refused: %v", what, err)
 		}
 	}
@@ -334,5 +334,28 @@ func TestKeychain(t *testing.T) {
 	}
 	if a, _ := (keychain{}).Resolve(hub); a != authn.Anonymous {
 		t.Error("no login, yet one was given")
+	}
+}
+
+// TestImageTLSCheck signs an image on a registry with a self-signed certificate : refused while
+// its certificate is checked, signed with the registry's TLS check off.
+func TestImageTLSCheck(t *testing.T) {
+	reg := registry.New(registry.Logger(log.New(io.Discard, "", 0)))
+	srv := httptest.NewTLSServer(reg)
+	t.Cleanup(srv.Close)
+	host := strings.TrimPrefix(srv.URL, "https://")
+	img, _ := random.Image(64, 1)
+	ref := host + "/af/rte:1"
+	tag, _ := name.ParseReference(ref)
+	if err := remote.Write(tag, img, remote.WithTransport(srv.Client().Transport)); err != nil {
+		t.Fatal(err)
+	}
+	d, _ := img.Digest()
+	if _, err := Image(ref, d.String(), signer(t), nil, false); err == nil || !strings.Contains(err.Error(), "cannot be read") {
+		t.Errorf("a self-signed certificate checked: %v", err)
+	}
+	got, err := Image(ref, d.String(), signer(t), nil, true)
+	if err != nil || got != host+"/af/rte@"+d.String() {
+		t.Errorf("signed %s, %v", got, err)
 	}
 }

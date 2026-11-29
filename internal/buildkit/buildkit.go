@@ -229,7 +229,8 @@ type Build struct {
 	Platforms []string
 	// SBOM pushes an SBOM with the image.
 	SBOM bool
-	// Insecure pushes to a registry over plain http.
+	// Insecure pushes to a registry over plain http, or without checking its certificate (its
+	// TLS check off).
 	Insecure bool
 }
 
