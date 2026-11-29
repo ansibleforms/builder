@@ -11,6 +11,10 @@ The changes made to the builder between two releases wait under Unreleased and g
 - `BUILDKIT_SNAPSHOTTER`: the snapshotter of that buildkitd, when overlayfs does not suit the host.
 - A registry's TLS check: a build whose registry has it off (a self-signed certificate) is pushed and signed without checking its certificate.
 
+### Fixed
+
+- The minimum controller is AnsibleForms 7.9.0, the first that hands builds to builders: the README said 7.8.0.
+
 ## 7.8.0
 
 The RTE builder of [AnsibleForms 7.8.0](https://github.com/ansibleforms/ansibleforms/releases/tag/7.8.0).
@@ -27,7 +31,7 @@ The RTE builder of [AnsibleForms 7.7.0](https://github.com/ansibleforms/ansiblef
 ## 7.6.0
 
 The first release of the RTE builder, published with the version of the latest AnsibleForms release.
-It needs a controller with RTE images (the Designer's RTE images and builders, AnsibleForms 7.8.0 and later):
+It needs a controller with the Designer's RTE images and builders, AnsibleForms 7.9.0 and later:
 a 7.6.0 controller does not know builders.
 
 ### Added
