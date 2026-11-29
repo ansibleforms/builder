@@ -328,7 +328,7 @@ func fakes(t *testing.T, build func(ctx context.Context, out io.Writer) (string,
 	buildablePlatforms = func() []string { return []string{"linux/amd64", "linux/arm64"} }
 	buildRun = func(ctx context.Context, _ buildkit.Build, out io.Writer) (string, error) { return build(ctx, out) }
 	loadKey = func(string, string) (crypto.Signer, error) { return nil, nil }
-	signImage = func(ref, digest string, _ crypto.Signer, _ *registry.Login) (string, error) {
+	signImage = func(ref, digest string, _ crypto.Signer, _ *registry.Login, _ bool) (string, error) {
 		return "r.example.com/af/rte@" + digest, nil
 	}
 	isStopping = func() bool { return false }
@@ -336,7 +336,7 @@ func fakes(t *testing.T, build func(ctx context.Context, out io.Writer) (string,
 		buildablePlatforms = was[0].(func() []string)
 		buildRun = was[1].(func(context.Context, buildkit.Build, io.Writer) (string, error))
 		loadKey = was[2].(func(string, string) (crypto.Signer, error))
-		signImage = was[3].(func(string, string, crypto.Signer, *registry.Login) (string, error))
+		signImage = was[3].(func(string, string, crypto.Signer, *registry.Login, bool) (string, error))
 		isStopping = was[4].(func() bool)
 		mkdir = was[5].(func(string, os.FileMode) error)
 		writeDockerConfig = was[6].(func(string, *registry.Login) (string, error))
@@ -397,7 +397,9 @@ func TestBuildOutcomes(t *testing.T) {
 			loadKey = func(string, string) (crypto.Signer, error) { return nil, errors.New("wrong password") }
 		}, "could not be signed: wrong password"},
 		{"signature", map[string]any{"sign": true}, func() {
-			signImage = func(string, string, crypto.Signer, *registry.Login) (string, error) { return "", errors.New("refused") }
+			signImage = func(string, string, crypto.Signer, *registry.Login, bool) (string, error) {
+				return "", errors.New("refused")
+			}
 		}, "could not be signed: refused"},
 		{"file", map[string]any{"files": map[string]any{".": "x"}}, nil, "the build failed"},
 		{"context", nil, func() { mkdir = func(string, os.FileMode) error { return errors.New("no room") } }, "no room"},
@@ -663,5 +665,18 @@ func TestResumeSpools(t *testing.T) {
 	t.Setenv("BUILDER_WORK_PATH", file)
 	if New().ResumeSpools() == nil {
 		t.Error("a work folder under a file")
+	}
+}
+
+// TestSkipsTLSCheck reads a build's tlsVerify : checked when it is missing or true, not checked
+// when it is false, 0 or "false".
+func TestSkipsTLSCheck(t *testing.T) {
+	for v, want := range map[any]bool{false: true, float64(0): true, "false": true, "0": true, true: false, float64(1): false, "true": false} {
+		if got := skipsTLSCheck(v); got != want {
+			t.Errorf("%#v: %v", v, got)
+		}
+	}
+	if skipsTLSCheck(nil) {
+		t.Error("a missing tlsVerify checks the certificate")
 	}
 }
