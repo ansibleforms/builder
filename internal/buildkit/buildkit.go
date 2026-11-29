@@ -1,6 +1,9 @@
 // Package buildkit is the BuildKit a builder builds with: BUILDKIT_HOST when it names one, else a
 // rootless buildkitd it starts in its own container (the image has buildkitd, rootlesskit and the
-// subordinate ids). It builds through BuildKit's own client, the one buildctl is made of.
+// subordinate ids). Under rootless Podman, run as the container's root, it starts buildkitd
+// directly instead: that root is already the user's own unprivileged id, in the user namespace
+// Podman made, where rootlesskit cannot map another one. It builds through BuildKit's own client,
+// the one buildctl is made of.
 package buildkit
 
 import (
@@ -32,8 +35,65 @@ import (
 
 // ─── its own buildkitd ────────────────────────────────────────────────────────
 
-// rootlesskit is the program that starts buildkitd in a user namespace ; the tests name a fake.
-var rootlesskit = "rootlesskit"
+// rootlesskit is the program that starts buildkitd in a user namespace, and buildkitd BuildKit's
+// daemon, started directly as rootless Podman's container root ; the tests name fakes.
+var (
+	rootlesskit = "rootlesskit"
+	buildkitd   = "buildkitd"
+)
+
+// uidMap is the file that says how the process's user ids map to the host's, geteuid its
+// effective user id ; the tests give their own.
+var (
+	uidMap  = "/proc/self/uid_map"
+	geteuid = os.Geteuid
+)
+
+// identityMap is the uid_map of a process in the host's own user namespace: every id is itself.
+const identityMap = "0 0 4294967295"
+
+// InUserNamespaceRoot tells whether the builder runs as uid 0 inside a user namespace, which is
+// what the root of a rootless Podman container is: the user's own unprivileged id on the host,
+// root only in the namespace Podman made. There, rootlesskit cannot map the image's subordinate
+// ids (they do not exist on the host for it, and a nested map is refused), so buildkitd is
+// started directly. Root in the host's own namespace (rootful Docker or Podman run as root) is
+// not it: buildkitd goes through rootlesskit as before.
+//
+// Returns:
+//
+//	True for uid 0 whose uid_map is not the identity map ; false otherwise, or when the map
+//	cannot be read.
+func InUserNamespaceRoot() bool {
+	if geteuid() != 0 {
+		return false
+	}
+	data, err := os.ReadFile(uidMap)
+	if err != nil {
+		return false
+	}
+	return strings.Join(strings.Fields(string(data)), " ") != identityMap
+}
+
+// Command is how its own buildkitd is started: through rootlesskit, or directly as rootless
+// Podman's container root with no process sandbox and the snapshotter of BUILDKIT_SNAPSHOTTER
+// (overlayfs by default, fast on the work volume).
+//
+// Args:
+//
+//	sock: the path of buildkitd's socket.
+//	root: buildkitd's state folder.
+//
+// Returns:
+//
+//	The program and its arguments.
+func Command(sock, root string) (string, []string) {
+	addr := []string{"--addr", "unix://" + sock, "--root", root}
+	if InUserNamespaceRoot() {
+		args := []string{"--oci-worker-no-process-sandbox", "--oci-worker-snapshotter=" + settings.BuildkitSnapshotter()}
+		return buildkitd, append(args, addr...)
+	}
+	return rootlesskit, append([]string{"buildkitd", "--oci-worker-no-process-sandbox"}, addr...)
+}
 
 // socketTries and socketEvery are how long it waits for buildkitd's socket: 60 times 500 ms.
 var (
@@ -59,7 +119,11 @@ func Start() (func() error, bool) {
 		return none, false
 	}
 	sock := filepath.Join(dir, "buildkitd.sock")
-	cmd := exec.Command(rootlesskit, "buildkitd", "--oci-worker-no-process-sandbox", "--addr", "unix://"+sock, "--root", filepath.Join(dir, "root"))
+	name, args := Command(sock, filepath.Join(dir, "root"))
+	if name == buildkitd {
+		logger.Info("buildkitd starts as the container's root in a user namespace (rootless Podman), snapshotter %s", settings.BuildkitSnapshotter())
+	}
+	cmd := exec.Command(name, args...)
 	stderr, _ := cmd.StderrPipe()
 	if err := cmd.Start(); err != nil {
 		logger.Error("buildkitd could not start (%v): set BUILDKIT_HOST to a BuildKit the builder can reach", err)
@@ -71,12 +135,17 @@ func Start() (func() error, bool) {
 			logger.Debug("buildkitd: %s", strings.TrimSpace(sc.Text()))
 		}
 	}()
+	// needs : what the container is run with for this buildkitd
+	needs := "the container needs --security-opt seccomp=unconfined --security-opt apparmor=unconfined"
+	if name == buildkitd {
+		needs = "under rootless Podman the container needs --user 0 --privileged --security-opt seccomp=unconfined --security-opt apparmor=unconfined"
+	}
 	// stopped : the builder stops it, so its exit is no error
 	var stopped atomic.Bool
 	go func() {
 		err := cmd.Wait()
 		if !stopped.Load() {
-			logger.Error("buildkitd stopped (%v): the container needs --security-opt seccomp=unconfined --security-opt apparmor=unconfined", err)
+			logger.Error("buildkitd stopped (%v): %s", err, needs)
 		}
 	}()
 	stop := func() error {

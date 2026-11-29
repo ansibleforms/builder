@@ -100,6 +100,21 @@ func BuildkitHost() string {
 	return "unix://" + filepath.Join(WorkDir(), "buildkit", "buildkitd.sock")
 }
 
+// BuildkitSnapshotter is the snapshotter of the buildkitd it starts as rootless Podman's
+// container root (BUILDKIT_SNAPSHOTTER, overlayfs by default): overlayfs on the work volume is
+// fast, native works anywhere but is slow, fuse-overlayfs needs /dev/fuse passed in. Under
+// rootlesskit (Docker, rootful Podman) BuildKit picks its own and this is not read.
+//
+// Returns:
+//
+//	The snapshotter's name.
+func BuildkitSnapshotter() string {
+	if s := strings.TrimSpace(os.Getenv("BUILDKIT_SNAPSHOTTER")); s != "" {
+		return s
+	}
+	return "overlayfs"
+}
+
 // Token is its own token (RTE_TOKEN): the controller keeps it for it once it joins.
 //
 // Returns:

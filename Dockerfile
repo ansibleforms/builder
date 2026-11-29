@@ -9,7 +9,9 @@
 #     -v af-builder:/home/node/work ghcr.io/ansibleforms/ansibleforms-rte-builder
 #
 # The two security options let its rootless buildkitd make the user namespaces it builds in ;
-# with BUILDKIT_HOST naming another BuildKit they are not needed.
+# with BUILDKIT_HOST naming another BuildKit they are not needed. Under rootless Podman, add
+# --user 0 --privileged : the builder then starts buildkitd directly as the container's root, which
+# is the host user's own unprivileged id (see the README).
 
 # BuildKit's rootless binaries (buildkitd, rootlesskit, runc), pinned like the base ; Dependabot
 # proposes new pins. buildctl is left out : the builder speaks to buildkitd with its Go client
