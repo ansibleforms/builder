@@ -5,6 +5,10 @@ The changes made to the builder between two releases wait under Unreleased and g
 
 ## Unreleased
 
+### Added
+
+- A registry's TLS check: a build whose registry has it off (a self-signed certificate) is pushed and signed without checking its certificate.
+
 ## 7.8.0
 
 The RTE builder of [AnsibleForms 7.8.0](https://github.com/ansibleforms/ansibleforms/releases/tag/7.8.0).
