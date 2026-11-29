@@ -4,9 +4,11 @@ name: Release
 # release moves it). Once CI is green on a push to main, and when that version has no release
 # yet, it publishes the image for amd64 and arm64 :
 #   ghcr.io/ansibleforms/ansibleforms-rte-builder:<version>, :<major>.<minor>, :<major> and :latest
-# and creates the release <version> with the changelog's entry. A version released already, or
-# 0.0.0 (none followed yet), releases nothing : a change merged between two app releases goes out
-# with the next one, listed under Unreleased in CHANGELOG.md.
+# and creates the release <version> with the changelog's entry, the static binaries for Linux on
+# amd64 and arm64 attached with their SHA-256 sums (the installer's native Builder downloads
+# them). A version released already, or 0.0.0 (none followed yet), releases nothing : a change
+# merged between two app releases goes out with the next one, listed under Unreleased in
+# CHANGELOG.md.
 #
 # The release is created with a token of the ansibleforms-release GitHub App, so it is
 # ansibleforms[bot]'s, as the app's : it needs the variable RELEASE_APP_CLIENT_ID and the secret
@@ -60,6 +62,21 @@ jobs:
             echo "major=${version%%.*}"
           } >> "$GITHUB_OUTPUT"
 
+      - uses: actions/setup-go@v7
+        if: steps.v.outputs.skip != 'true'
+        with:
+          go-version-file: go.mod
+
+      - name: Build the binaries
+        if: steps.v.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          mkdir dist
+          for arch in amd64 arm64; do
+            CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -ldflags "-s -w" -o "dist/ansibleforms-rte-builder_linux_$arch" .
+          done
+          (cd dist && sha256sum ansibleforms-rte-builder_linux_* > SHA256SUMS)
+
       - uses: docker/setup-qemu-action@v4
         if: steps.v.outputs.skip != 'true'
       - uses: docker/setup-buildx-action@v4
@@ -101,4 +118,4 @@ jobs:
           # the changelog's entry of this version, else a line naming the app release it follows
           awk -v v="## $VERSION" '$0==v{on=1;next} /^## /{if(on)exit} on' CHANGELOG.md > notes.md
           [ -s notes.md ] || echo "The RTE builder of AnsibleForms $VERSION." > notes.md
-          gh release create "$VERSION" -R "$GITHUB_REPOSITORY" --target "$SHA" --title "$VERSION" --notes-file notes.md
+          gh release create "$VERSION" -R "$GITHUB_REPOSITORY" --target "$SHA" --title "$VERSION" --notes-file notes.md dist/*

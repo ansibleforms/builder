@@ -7,6 +7,7 @@ The changes made to the builder between two releases wait under Unreleased and g
 
 ### Added
 
+- **Its binaries:** each release also has static binaries for Linux on amd64 and arm64, with their SHA-256 sums.
 - Rootless Podman: run as the container's root (`--user 0 --privileged`), the builder starts its buildkitd directly, on `overlayfs`.
 - `BUILDKIT_SNAPSHOTTER`: the snapshotter of that buildkitd, when overlayfs does not suit the host.
 - A registry's TLS check: a build whose registry has it off (a self-signed certificate) is pushed and signed without checking its certificate.

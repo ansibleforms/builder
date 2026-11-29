@@ -71,5 +71,6 @@ Branches are named `<type>/<description>`, and one pull request holds one change
 
 The builder's version follows AnsibleForms'. When the app releases, it tells this repository, and Follow app release
 opens a pull request that moves `internal/version/version.go` to that version and turns the changelog's Unreleased section into its entry.
-Once it is merged and CI is green, the Release workflow publishes `ghcr.io/ansibleforms/ansibleforms-rte-builder` on amd64 and arm64 and creates the release.
+Once it is merged and CI is green, the Release workflow publishes `ghcr.io/ansibleforms/ansibleforms-rte-builder` on amd64 and arm64,
+and creates the release with the static binaries `ansibleforms-rte-builder_linux_amd64` and `_linux_arm64` and their `SHA256SUMS`.
 Changes merged between two app releases are listed under Unreleased and go out with the next one.

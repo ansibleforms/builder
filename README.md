@@ -25,6 +25,7 @@ The controller decides what to build; the builder builds it, and knows nothing e
 - **Live log:** every line of a build reaches the controller's job, its secrets masked
 - **Survives a drop:** what the controller did not store yet is sent again after a reconnect
 - **Needs nothing more:** no database, no repositories, no playbooks
+- **Image or binary:** its image, or a static binary for Linux on each release, run as a service
 
 ## How it works
 
