@@ -48,26 +48,118 @@ func TestPlatformsOfWorkers(t *testing.T) {
 
 // ─── its own buildkitd ────────────────────────────────────────────────────────
 
-// fakeRootlesskit writes a script that acts as rootlesskit buildkitd: it says a line on stderr,
-// makes the socket unless FAKE_MODE=nosock, and exits at once with FAKE_MODE=exit.
+// fakeScript is the body of a fake rootlesskit or buildkitd: it says a line on stderr, makes the
+// socket named after --addr unless FAKE_MODE=nosock, and exits at once with FAKE_MODE=exit.
+const fakeScript = "#!/bin/sh\necho starting >&2\nwhile [ $# -gt 0 ]; do [ \"$1\" = --addr ] && sock=\"${2#unix://}\"; shift; done\n[ \"$FAKE_MODE\" = nosock ] || touch \"$sock\"\n[ \"$FAKE_MODE\" = exit ] && exit 3\nexec sleep 30\n"
+
+// fakeRootlesskit writes fake rootlesskit and buildkitd programs (fakeScript), runs the builder
+// as a user that is not root, and waits for the socket a short while only.
 //
 // Args:
 //
 //	t: the test.
 func fakeRootlesskit(t *testing.T) {
 	t.Helper()
-	script := filepath.Join(t.TempDir(), "rootlesskit")
-	body := "#!/bin/sh\necho starting >&2\nsock=\"${4#unix://}\"\n[ \"$FAKE_MODE\" = nosock ] || touch \"$sock\"\n[ \"$FAKE_MODE\" = exit ] && exit 3\nexec sleep 30\n"
-	if err := os.WriteFile(script, []byte(body), 0o755); err != nil {
-		t.Fatal(err)
+	dir := t.TempDir()
+	for _, name := range []string{"rootlesskit", "buildkitd"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(fakeScript), 0o755); err != nil {
+			t.Fatal(err)
+		}
 	}
-	was, tries, every := rootlesskit, socketTries, socketEvery
-	rootlesskit, socketTries, socketEvery = script, 5, 20*time.Millisecond
-	t.Cleanup(func() { rootlesskit, socketTries, socketEvery = was, tries, every })
+	was, wasd, tries, every, euid := rootlesskit, buildkitd, socketTries, socketEvery, geteuid
+	rootlesskit, buildkitd = filepath.Join(dir, "rootlesskit"), filepath.Join(dir, "buildkitd")
+	socketTries, socketEvery = 5, 20*time.Millisecond
+	geteuid = func() int { return 1000 }
+	t.Cleanup(func() { rootlesskit, buildkitd, socketTries, socketEvery, geteuid = was, wasd, tries, every, euid })
 	t.Setenv("BUILDKIT_HOST", "")
 	os.Unsetenv("BUILDKIT_HOST")
 	t.Setenv("BUILDER_WORK_PATH", t.TempDir())
 	t.Setenv("LOG_LEVEL", "debug")
+}
+
+// asRoot runs the builder as uid 0 whose uid_map is the one given, for the rest of the test.
+//
+// Args:
+//
+//	t: the test.
+//	uidMapText: the uid_map's text.
+func asRoot(t *testing.T, uidMapText string) {
+	t.Helper()
+	file := filepath.Join(t.TempDir(), "uid_map")
+	if err := os.WriteFile(file, []byte(uidMapText), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	was, euid := uidMap, geteuid
+	uidMap, geteuid = file, func() int { return 0 }
+	t.Cleanup(func() { uidMap, geteuid = was, euid })
+}
+
+// TestInUserNamespaceRoot checks that only uid 0 with a map other than the identity one is
+// rootless Podman's container root.
+func TestInUserNamespaceRoot(t *testing.T) {
+	was := geteuid
+	geteuid = func() int { return 1000 }
+	if InUserNamespaceRoot() {
+		t.Error("a user that is not root")
+	}
+	geteuid = was
+	asRoot(t, "         0          0 4294967295\n")
+	if InUserNamespaceRoot() {
+		t.Error("root of the host's own namespace")
+	}
+	asRoot(t, "         0       1000          1\n         1     100000      65536\n")
+	if !InUserNamespaceRoot() {
+		t.Error("rootless Podman's container root")
+	}
+	uidMap = filepath.Join(t.TempDir(), "none")
+	if InUserNamespaceRoot() {
+		t.Error("a uid_map that cannot be read")
+	}
+}
+
+// TestCommand checks rootlesskit for a user and the host's root, and buildkitd directly, with
+// the snapshotter, for rootless Podman's container root.
+func TestCommand(t *testing.T) {
+	fakeRootlesskit(t)
+	name, args := Command("/w/s.sock", "/w/root")
+	if name != rootlesskit || !reflect.DeepEqual(args, []string{"buildkitd", "--oci-worker-no-process-sandbox", "--addr", "unix:///w/s.sock", "--root", "/w/root"}) {
+		t.Errorf("a user: %s %v", name, args)
+	}
+	asRoot(t, "0 0 4294967295\n")
+	if name, _ := Command("/w/s.sock", "/w/root"); name != rootlesskit {
+		t.Errorf("the host's root: %s", name)
+	}
+	asRoot(t, "0 1000 1\n")
+	t.Setenv("BUILDKIT_SNAPSHOTTER", "")
+	name, args = Command("/w/s.sock", "/w/root")
+	if name != buildkitd || !reflect.DeepEqual(args, []string{"--oci-worker-no-process-sandbox", "--oci-worker-snapshotter=overlayfs", "--addr", "unix:///w/s.sock", "--root", "/w/root"}) {
+		t.Errorf("rootless Podman: %s %v", name, args)
+	}
+	t.Setenv("BUILDKIT_SNAPSHOTTER", "native")
+	if _, args := Command("/w/s.sock", "/w/root"); args[1] != "--oci-worker-snapshotter=native" {
+		t.Errorf("BUILDKIT_SNAPSHOTTER: %v", args)
+	}
+}
+
+// TestStartInUserNamespace checks that rootless Podman's container root starts buildkitd
+// directly, and one that exits at once.
+func TestStartInUserNamespace(t *testing.T) {
+	fakeRootlesskit(t)
+	asRoot(t, "0 1000 1\n")
+	rootlesskit = filepath.Join(t.TempDir(), "none")
+	stop, ok := Start()
+	if !ok {
+		t.Fatal("its buildkitd did not start directly")
+	}
+	if err := stop(); err != nil {
+		t.Error(err)
+	}
+	t.Setenv("FAKE_MODE", "exit")
+	t.Setenv("BUILDER_WORK_PATH", t.TempDir())
+	if _, ok := Start(); !ok {
+		t.Error("the socket was made before it exited")
+	}
+	time.Sleep(100 * time.Millisecond)
 }
 
 // TestStartWithBuildkitHost checks that another BuildKit starts nothing.

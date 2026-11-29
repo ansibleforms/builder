@@ -8,7 +8,7 @@ import (
 
 // TestDefaults checks the settings of a builder given only what it must have.
 func TestDefaults(t *testing.T) {
-	for _, k := range []string{"PORT", "RTE_NAME", "CONTROLLER_URL", "APP_URL", "CONTROLLER_TLS_VERIFY", "APP_TLS_VERIFY", "BUILDER_WORK_PATH", "BUILDKIT_HOST", "LISTEN_HOST"} {
+	for _, k := range []string{"PORT", "RTE_NAME", "CONTROLLER_URL", "APP_URL", "CONTROLLER_TLS_VERIFY", "APP_TLS_VERIFY", "BUILDER_WORK_PATH", "BUILDKIT_HOST", "BUILDKIT_SNAPSHOTTER", "LISTEN_HOST"} {
 		t.Setenv(k, "")
 		os.Unsetenv(k)
 	}
@@ -21,6 +21,9 @@ func TestDefaults(t *testing.T) {
 	}
 	if !strings.HasPrefix(BuildkitHost(), "unix://"+WorkDir()) || !strings.HasSuffix(BuildkitHost(), "/buildkit/buildkitd.sock") {
 		t.Errorf("BuildKit at %s", BuildkitHost())
+	}
+	if BuildkitSnapshotter() != "overlayfs" {
+		t.Errorf("snapshotter %s", BuildkitSnapshotter())
 	}
 }
 
@@ -37,6 +40,10 @@ func TestNamesAndAddresses(t *testing.T) {
 	}
 	if ControllerURL() != "https://old.example.com" || BuildkitHost() != "tcp://buildkitd:1234" {
 		t.Errorf("controller %s, BuildKit %s", ControllerURL(), BuildkitHost())
+	}
+	t.Setenv("BUILDKIT_SNAPSHOTTER", " native ")
+	if BuildkitSnapshotter() != "native" {
+		t.Errorf("BUILDKIT_SNAPSHOTTER: %s", BuildkitSnapshotter())
 	}
 	t.Setenv("CONTROLLER_URL", "https://forms.example.com")
 	if ControllerURL() != "https://forms.example.com" {

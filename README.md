@@ -41,6 +41,25 @@ The host's own architecture is built natively; the other one is emulated, slower
 The builder and the controller meet over the controller's runner socket, at a version of its contract.
 A builder works with every controller that speaks the same contract, whatever their releases.
 
+## Rootless Podman
+
+Under rootless Podman the builder runs as the container's root, which starts its buildkitd directly instead of through rootlesskit:
+
+```bash
+podman run -d --name af-builder --user 0 --privileged \
+  --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
+  -e CONTROLLER_URL=https://forms.example.com -e RTE_TOKEN=<at least 16 characters> \
+  -e RTE_JOIN_TOKEN=<a join token from the Designer's RTE builders> \
+  -v af-builder:/home/node/work ghcr.io/ansibleforms/ansibleforms-rte-builder
+```
+
+A rootless container already lives in a user namespace, where rootlesskit cannot map the image's subordinate ids again.
+Its root is the host user's own unprivileged id, and `--privileged` grants capabilities only inside that user's namespace,
+so the container gets no more on the host than the user who runs it already has. The builder sees it in `/proc/self/uid_map`.
+
+Its buildkitd then uses the `overlayfs` snapshotter on the work volume; `BUILDKIT_SNAPSHOTTER` names another one
+(`native` works anywhere but is slow, `fuse-overlayfs` needs `--device /dev/fuse`). Docker and rootful Podman run it as before.
+
 ## Versions
 
 Each AnsibleForms release publishes [`ansibleforms-rte-builder`](https://github.com/ansibleforms/builder/releases) at the same version, for amd64 and arm64.
