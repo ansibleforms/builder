@@ -63,7 +63,7 @@ Its buildkitd then uses the `overlayfs` snapshotter on the work volume; `BUILDKI
 ## Versions
 
 Each AnsibleForms release publishes [`ansibleforms-rte-builder`](https://github.com/ansibleforms/builder/releases) at the same version, for amd64 and arm64.
-A builder needs a controller with RTE images (AnsibleForms 7.8.0 and later); [CHANGELOG.md](CHANGELOG.md) lists its own changes.
+A builder needs a controller that hands builds to builders (AnsibleForms 7.9.0 and later); [CHANGELOG.md](CHANGELOG.md) lists its own changes.
 
 ## Contributing
 
