@@ -5,6 +5,10 @@ The changes made to the builder between two releases wait under Unreleased and g
 
 ## Unreleased
 
+## 7.10.0
+
+The RTE builder of [AnsibleForms 7.10.0](https://github.com/ansibleforms/ansibleforms/releases/tag/7.10.0).
+
 ## 7.9.0
 
 The RTE builder of [AnsibleForms 7.9.0](https://github.com/ansibleforms/ansibleforms/releases/tag/7.9.0).
