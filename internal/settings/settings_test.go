@@ -115,3 +115,15 @@ func TestMaxJobs(t *testing.T) {
 		}
 	}
 }
+
+// TestMaxJobsFromEnv checks what BUILDER_MAX_JOBS sets: a whole number of 1 or more, else none.
+func TestMaxJobsFromEnv(t *testing.T) {
+	t.Setenv("BUILDER_MAX_JOBS", "4")
+	if n, ok := MaxJobsFromEnv(); n != 4 || !ok {
+		t.Errorf("4: %d %v", n, ok)
+	}
+	t.Setenv("BUILDER_MAX_JOBS", "0")
+	if n, ok := MaxJobsFromEnv(); n != 0 || ok {
+		t.Errorf("0: %d %v", n, ok)
+	}
+}

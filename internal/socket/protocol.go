@@ -11,8 +11,8 @@
 //
 //	RTE -> controller
 //	  hello    who it is: id, version, contract, capacity, the jobs it runs and the ones it
-//	           still has items for
-//	  health   every 20 s: the jobs it runs, its free slots
+//	           still has items for, its settings and the ones its variables set
+//	  health   every 20 s: the jobs it runs, its free slots, its settings
 //	  claimed  it took a job ; refused : it did not (busy, ...)
 //	  item     one numbered item of a job: output, started, end, abandon ; kept on its disk
 //	           until the controller acks it, resent after a reconnect
@@ -22,6 +22,7 @@
 //	  run      a job (for a builder, a build): its secrets sealed for it
 //	  cancel   stop a job
 //	  ack      the items of a job stored, up to a number
+//	  settings the settings of its page (Connections > Builders): maxJobs
 package socket
 
 import (
