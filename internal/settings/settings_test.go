@@ -104,3 +104,14 @@ func TestTokens(t *testing.T) {
 		t.Errorf("token %q, join token %q", Token(), JoinToken())
 	}
 }
+
+// TestMaxJobs checks how many builds it runs at once: one by default and for anything but a
+// whole number of 1 or more, else the number given.
+func TestMaxJobs(t *testing.T) {
+	for v, want := range map[string]int{"": 1, "0": 1, "-2": 1, "two": 1, "3": 3, " 2 ": 2} {
+		t.Setenv("BUILDER_MAX_JOBS", v)
+		if got := MaxJobs(); got != want {
+			t.Errorf("BUILDER_MAX_JOBS=%q: %d, want %d", v, got, want)
+		}
+	}
+}

@@ -1,4 +1,5 @@
-// Package builder runs the builds: one at a time, handed over the socket. Each one's files are
+// Package builder runs the builds: as many at once as BUILDER_MAX_JOBS allows (one by
+// default), handed over the socket. Each one's files are
 // written, built with BuildKit and pushed with the registry's login, signed with the team's
 // cosign key when asked ; its output streamed back as the job's, through a spool: what the
 // controller did not ack is sent again after a reconnect.
@@ -80,14 +81,15 @@ func New() *Builder {
 //	The folder.
 func spoolDir() string { return filepath.Join(settings.WorkDir(), "spool") }
 
-// capacity says what it can take: one build at a time. The caller holds the lock.
+// capacity says what it can take: as many builds at once as BUILDER_MAX_JOBS allows, one by
+// default. The caller holds the lock.
 //
 // Returns:
 //
 //	{ max, running, free }.
 func (b *Builder) capacity() map[string]int {
-	running := len(b.running())
-	return map[string]int{"max": 1, "running": running, "free": max(0, 1-running)}
+	most, running := settings.MaxJobs(), len(b.running())
+	return map[string]int{"max": most, "running": running, "free": max(0, most-running)}
 }
 
 // running lists the builds it runs. The caller holds the lock.
@@ -516,8 +518,8 @@ func (b *Builder) onRun(s *socket.Session, msg socket.Message) {
 		s.Send(socket.Message{"t": "claimed", "jobId": jobID})
 		return
 	}
-	if b.capacity()["free"] == 0 {
-		refuse("this builder runs a build already", true)
+	if c := b.capacity(); c["free"] == 0 {
+		refuse(fmt.Sprintf("this builder runs %d builds already (BUILDER_MAX_JOBS)", c["running"]), true)
 		return
 	}
 	var sec secrets
