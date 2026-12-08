@@ -115,6 +115,20 @@ func BuildkitSnapshotter() string {
 	return "overlayfs"
 }
 
+// MaxJobs is how many builds it runs at once (BUILDER_MAX_JOBS, 1 by default) : more only on a
+// host with the CPU, memory and disk for them. Anything but a whole number of 1 or more counts
+// as 1.
+//
+// Returns:
+//
+//	The number of builds.
+func MaxJobs() int {
+	if n, err := strconv.Atoi(strings.TrimSpace(os.Getenv("BUILDER_MAX_JOBS"))); err == nil && n > 0 {
+		return n
+	}
+	return 1
+}
+
 // Token is its own token (RTE_TOKEN): the controller keeps it for it once it joins.
 //
 // Returns:

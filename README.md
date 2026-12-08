@@ -19,6 +19,7 @@ The controller decides what to build; the builder builds it, and knows nothing e
 
 - **Joins like a Runner:** dials the controller, with a join token or an admin's approval
 - **Builds with BuildKit:** a rootless buildkitd of its own, or the one `BUILDKIT_HOST` names
+- **Several at once:** one build at a time, or as many as `BUILDER_MAX_JOBS` allows
 - **Pushes to any registry:** the login comes sealed with each build and is never kept
 - **amd64, arm64 or both:** one multi-architecture image; the other one needs QEMU on the host
 - **Signs and lists:** cosign signatures, offline, and an SBOM pushed with the image

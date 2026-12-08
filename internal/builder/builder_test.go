@@ -473,6 +473,29 @@ func TestBuildAborted(t *testing.T) {
 	}
 }
 
+// TestMaxJobs checks a builder that takes two builds at once (BUILDER_MAX_JOBS=2): both
+// claimed and running, a third refused as busy, saying how many it runs.
+func TestMaxJobs(t *testing.T) {
+	t.Setenv("BUILDER_MAX_JOBS", "2")
+	started := make(chan struct{}, 2)
+	fakes(t, func(ctx context.Context, _ io.Writer) (string, error) {
+		started <- struct{}{}
+		<-ctx.Done()
+		return "", ctx.Err()
+	})
+	c, conn, _ := start(t)
+	run(t, conn, 70, map[string]any{"ref": "r:1"}, map[string]any{})
+	run(t, conn, 71, map[string]any{"ref": "r:2"}, map[string]any{})
+	<-started
+	<-started
+	run(t, conn, 72, map[string]any{"ref": "r:3"}, map[string]any{})
+	if m := c.next(t, "refused", 5*time.Second); m["busy"] != true || !strings.Contains(m["error"].(string), "2 builds already") {
+		t.Errorf("the third build: %v", m)
+	}
+	send(t, conn, socket.Message{"t": "cancel", "jobId": "70"})
+	send(t, conn, socket.Message{"t": "cancel", "jobId": "71"})
+}
+
 // TestStoppingRefuses checks that a builder that stops takes no build, and says so in its health.
 func TestStoppingRefuses(t *testing.T) {
 	fakes(t, pushed)
