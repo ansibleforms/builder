@@ -63,6 +63,9 @@ type Builder struct {
 	session  *socket.Session
 	welcomed bool
 	jobs     map[int64]*job
+	// pageMaxJobs is how many builds at once its page under Connections > Builders sets (the
+	// controller's settings message) ; 0 while it sets none
+	pageMaxJobs int
 }
 
 // New makes a builder holding no build.
@@ -81,15 +84,64 @@ func New() *Builder {
 //	The folder.
 func spoolDir() string { return filepath.Join(settings.WorkDir(), "spool") }
 
-// capacity says what it can take: as many builds at once as BUILDER_MAX_JOBS allows, one by
-// default. The caller holds the lock.
+// maxJobs is how many builds it runs at once: its page's setting, else BUILDER_MAX_JOBS, else
+// one. The caller holds the lock.
 //
 // Returns:
 //
-//	{ max, running, free }.
+//	The number of builds.
+func (b *Builder) maxJobs() int {
+	if b.pageMaxJobs > 0 {
+		return b.pageMaxJobs
+	}
+	return settings.MaxJobs()
+}
+
+// capacity says what it can take, named as a Runner names it: the controller hands it no build
+// while it has no free slot. The caller holds the lock.
+//
+// Returns:
+//
+//	{ maxJobs, running, free }.
 func (b *Builder) capacity() map[string]int {
-	most, running := settings.MaxJobs(), len(b.running())
-	return map[string]int{"max": most, "running": running, "free": max(0, most-running)}
+	most, running := b.maxJobs(), len(b.running())
+	return map[string]int{"maxJobs": most, "running": running, "free": max(0, most-running)}
+}
+
+// settingsReport is what its hello and its health say of its settings, as a Runner says them:
+// the ones in effect, and the ones its own variables set (what its page shows while empty). The
+// caller holds the lock.
+//
+// Returns:
+//
+//	{ settings: { maxJobs }, env: { maxJobs when BUILDER_MAX_JOBS sets it } }.
+func (b *Builder) settingsReport() (map[string]int, map[string]int) {
+	env := map[string]int{}
+	if n, ok := settings.MaxJobsFromEnv(); ok {
+		env["maxJobs"] = n
+	}
+	return map[string]int{"maxJobs": b.maxJobs()}, env
+}
+
+// onSettings takes the settings of its page under Connections > Builders: a whole number of 1 or
+// more for maxJobs wins over BUILDER_MAX_JOBS, anything else leaves the builder to its own. Its
+// health then says the settings in effect. The caller holds the lock.
+//
+// Args:
+//
+//	msg: { settings: { maxJobs } }.
+func (b *Builder) onSettings(msg socket.Message) {
+	before := b.maxJobs()
+	b.pageMaxJobs = 0
+	if set, ok := msg["settings"].(map[string]any); ok {
+		if n, ok := set["maxJobs"].(float64); ok && n >= 1 && n == float64(int(n)) {
+			b.pageMaxJobs = int(n)
+		}
+	}
+	if now := b.maxJobs(); now != before {
+		logger.Notice("Builder '%s': runs %d builds at once, by its page's settings", settings.BuilderName(), now)
+	}
+	b.sendHealth()
 }
 
 // running lists the builds it runs. The caller holds the lock.
@@ -588,7 +640,8 @@ func (b *Builder) onAck(msg socket.Message) {
 	b.pump(jobID)
 }
 
-// SendHealth sends the builder's health to the controller: what it builds, its free slot.
+// SendHealth sends the builder's health to the controller: what it builds, its free slots and its
+// settings.
 func (b *Builder) SendHealth() {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -598,7 +651,8 @@ func (b *Builder) SendHealth() {
 // sendHealth sends the health. The caller holds the lock.
 func (b *Builder) sendHealth() {
 	if b.welcomed && b.session != nil {
-		b.session.Send(socket.Message{"t": "health", "capacity": b.capacity(), "running": b.running(), "stopping": isStopping()})
+		set, env := b.settingsReport()
+		b.session.Send(socket.Message{"t": "health", "capacity": b.capacity(), "running": b.running(), "stopping": isStopping(), "settings": set, "env": env})
 	}
 }
 
@@ -622,6 +676,7 @@ func (b *Builder) Attach(s *socket.Session) {
 	for id := range b.jobs {
 		spooled = append(spooled, id)
 	}
+	set, env := b.settingsReport()
 	s.Send(socket.Message{
 		"t":        "hello",
 		"id":       settings.NodeID(),
@@ -633,6 +688,8 @@ func (b *Builder) Attach(s *socket.Session) {
 		"capacity": b.capacity(),
 		"running":  b.running(),
 		"spooled":  spooled,
+		"settings": set,
+		"env":      env,
 	})
 }
 
@@ -665,6 +722,8 @@ func (b *Builder) Handle(s *socket.Session, msg socket.Message) {
 		b.onCancel(msg)
 	case "ack":
 		b.onAck(msg)
+	case "settings":
+		b.onSettings(msg)
 	}
 }
 

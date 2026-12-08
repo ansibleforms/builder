@@ -496,6 +496,40 @@ func TestMaxJobs(t *testing.T) {
 	send(t, conn, socket.Message{"t": "cancel", "jobId": "71"})
 }
 
+// TestSettingsFromPage checks the settings of its page: maxJobs wins over BUILDER_MAX_JOBS, its
+// health says the settings in effect and the variable's, and anything but a whole number of 1 or
+// more leaves it to its own.
+func TestSettingsFromPage(t *testing.T) {
+	t.Setenv("BUILDER_MAX_JOBS", "2")
+	fakes(t, pushed)
+	c, conn, b := start(t)
+	eventually(t, func() bool { return b.IsWelcomed() })
+	health := func() socket.Message {
+		b.SendHealth()
+		return c.next(t, "health", 5*time.Second)
+	}
+	capOf := func(m socket.Message) float64 { return m["capacity"].(map[string]any)["maxJobs"].(float64) }
+	if m := health(); capOf(m) != 2 || m["env"].(map[string]any)["maxJobs"].(float64) != 2 {
+		t.Errorf("its own: %v", m)
+	}
+	send(t, conn, socket.Message{"t": "settings", "settings": map[string]any{"maxJobs": 3}})
+	if m := c.next(t, "health", 5*time.Second); capOf(m) != 3 || m["settings"].(map[string]any)["maxJobs"].(float64) != 3 {
+		t.Errorf("its page's: %v", m)
+	}
+	send(t, conn, socket.Message{"t": "settings", "settings": map[string]any{"maxJobs": 3}})
+	c.next(t, "health", 5*time.Second)
+	for _, bad := range []any{0, 1.5, "4", nil} {
+		send(t, conn, socket.Message{"t": "settings", "settings": map[string]any{"maxJobs": bad}})
+		if m := c.next(t, "health", 5*time.Second); capOf(m) != 2 {
+			t.Errorf("maxJobs %v: %v", bad, m)
+		}
+	}
+	send(t, conn, socket.Message{"t": "settings"})
+	if m := c.next(t, "health", 5*time.Second); capOf(m) != 2 {
+		t.Errorf("no settings: %v", m)
+	}
+}
+
 // TestStoppingRefuses checks that a builder that stops takes no build, and says so in its health.
 func TestStoppingRefuses(t *testing.T) {
 	fakes(t, pushed)
