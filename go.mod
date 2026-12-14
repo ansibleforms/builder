@@ -3,7 +3,7 @@ module github.com/ansibleforms/builder
 go 1.27.2
 
 require (
-	github.com/coder/websocket v1.8.15
+	github.com/coder/websocket v1.8.16
 	github.com/docker/cli v29.10.1+incompatible
 	github.com/google/go-containerregistry v0.22.1
 	github.com/moby/buildkit v0.35.1
