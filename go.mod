@@ -6,11 +6,11 @@ require (
 	github.com/coder/websocket v1.8.15
 	github.com/docker/cli v29.10.1+incompatible
 	github.com/google/go-containerregistry v0.22.1
-	github.com/moby/buildkit v0.35.1
+	github.com/moby/buildkit v0.35.2
 	github.com/opencontainers/go-digest v1.0.0
 	github.com/opencontainers/image-spec v1.1.1
 	github.com/secure-systems-lab/go-securesystemslib v0.11.1
-	github.com/tonistiigi/fsutil v0.0.0-20261103125000-e075fd9305eb
+	github.com/tonistiigi/fsutil v0.0.0-20261209151937-4358837182c7
 	golang.org/x/sync v0.25.0
 )
 
@@ -70,7 +70,7 @@ require (
 	golang.org/x/time v0.16.0 // indirect
 	google.golang.org/genproto/googleapis/api v0.0.0-20261012220534-4341edf3f941 // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261012220534-4341edf3f941 // indirect
-	google.golang.org/grpc v1.85.0 // indirect
+	google.golang.org/grpc v1.85.1 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 	gotest.tools/v3 v3.5.2 // indirect
 )
