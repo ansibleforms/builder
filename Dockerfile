@@ -15,7 +15,7 @@
 
 # BuildKit's rootless binaries (buildkitd, rootlesskit, runc), pinned like the base ; Dependabot
 # proposes new pins. buildctl is left out : the builder speaks to buildkitd with its Go client
-FROM moby/buildkit:v0.35.1-rootless AS buildkit
+FROM moby/buildkit:v0.35.2-rootless AS buildkit
 
 # the builder, compiled once on the build host for each target architecture (no emulation)
 FROM --platform=$BUILDPLATFORM golang:1.27-trixie@sha256:0265811751813d84b20ece57dc7af6c2f9832595c5e8dc3d138f05aca9f9bf28 AS build
