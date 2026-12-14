@@ -494,6 +494,13 @@ func TestMaxJobs(t *testing.T) {
 	}
 	send(t, conn, socket.Message{"t": "cancel", "jobId": "70"})
 	send(t, conn, socket.Message{"t": "cancel", "jobId": "71"})
+	// both builds ended before the test does : a build still running would read the fakes the
+	// next test sets (a data race under -race) and write into this test's removed folder
+	for range 2 {
+		if end, _, _ := c.itemEnd(t, 5*time.Second); end["status"] != "aborted" {
+			t.Errorf("a cancelled build ended: %v", end)
+		}
+	}
 }
 
 // TestSettingsFromPage checks the settings of its page: maxJobs wins over BUILDER_MAX_JOBS, its
