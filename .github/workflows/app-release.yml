@@ -1,10 +1,21 @@
 name: Follow app release
 
 # Keeps the builder on par with AnsibleForms. When the app releases, its release workflow sends an
-# app-release repository_dispatch here with the tag. This workflow checks that the socket contract
-# the builder speaks is still the app's at that tag, moves internal/version/version.go to the release's version,
-# turns the changelog's Unreleased section into the release's entry and opens a pull request with
-# auto-merge on. Merged once CI is green, the Release workflow publishes the builder of that version.
+# app-release repository_dispatch here with the tag. This workflow finds the builder line of that
+# release's major version, checks that the socket contract the builder speaks on that line is still
+# the app's at that tag, moves internal/version/version.go to the release's version, turns the
+# changelog's Unreleased section into the release's entry and opens a pull request with auto-merge
+# on, against that line. Merged once CI is green, the Release workflow publishes the builder of
+# that version from that line.
+#
+# The line is picked from the major of the release and the major of internal/version/version.go
+# on main :
+#   the same major, or a newer one   -> main (a new major is followed there as any release is :
+#                                       the socket contract below is what says whether the builder
+#                                       can speak it)
+#   an older major                   -> release/<major>.x, when that branch exists, so a patch of
+#                                       an older app line gets the builder of the same version
+#   an older major, no such branch   -> nothing : a notice says no builder line follows it any more
 #
 # Another socket contract : nothing is moved, an issue says the builder must learn it first (port
 # what changed in the app's server/src/rte/socket files, raise SocketContract), then run this by hand.
@@ -35,15 +46,12 @@ jobs:
     name: Open the version bump
     runs-on: ubuntu-latest
     steps:
-      # the workflow's own token (read only here) is not kept in git's config : the push below
-      # signs in with the App's token, which git would otherwise never send (a 403)
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: The version and its contract
-        id: target
+      # The line is worked out before anything is checked out : the version on main says which
+      # major main follows, and the release's major picks main or a release/<major>.x branch
+      - name: Work out the version and the builder line
+        id: line
         env:
+          GH_TOKEN: ${{ github.token }}
           RAW: ${{ github.event.client_payload.tag || inputs.version }}
         run: |
           set -euo pipefail
@@ -51,48 +59,91 @@ jobs:
           if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::'$RAW' is not a release version (x.y.z)."; exit 1
           fi
-          theirs="$(curl -fsSL "https://raw.githubusercontent.com/ansibleforms/ansibleforms/${version}/server/src/rte/socket/protocol.js" | sed -nE 's/^export const SOCKET_CONTRACT = ([0-9]+);$/\1/p')"
-          ours="$(sed -nE 's/^const SocketContract = ([0-9]+)$/\1/p' internal/socket/protocol.go)"
-          now="$(sed -nE 's/^const App = "(.*)"$/\1/p' internal/version/version.go)"
-          echo "AnsibleForms $version speaks contract $theirs, the builder $ours ; the builder is at $now"
+          major="${version%%.*}"
+          current="$(gh api "repos/${GITHUB_REPOSITORY}/contents/internal/version/version.go" \
+            -H 'Accept: application/vnd.github.raw' \
+            | sed -nE 's/^const App = "([0-9]+)\.[0-9]+\.[0-9]+"$/\1/p')"
+          if ! [[ "$current" =~ ^[0-9]+$ ]]; then
+            echo "::error::internal/version/version.go on main needs exactly one line const App = \"x.y.z\"."; exit 1
+          fi
+          base=""
+          if [ "$major" -ge "$current" ]; then
+            base=main
+          elif gh api "repos/${GITHUB_REPOSITORY}/branches/release/${major}.x" >/dev/null 2>&1; then
+            base="release/${major}.x"
+          fi
+          echo "AnsibleForms $version, the builder's major on main is $current, line: ${base:-none}"
           {
             echo "version=$version"
+            echo "major=$major"
+            echo "base=$base"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Nothing to follow
+        if: steps.line.outputs.base == ''
+        run: echo "::notice::No builder line follows AnsibleForms ${{ steps.line.outputs.major }} any more, nothing to bump."
+
+      # the workflow's own token (read only here) is not kept in git's config : the push below
+      # signs in with the App's token, which git would otherwise never send (a 403). The line
+      # is checked out, so the contract and the version below are that line's own
+      - uses: actions/checkout@v7
+        if: steps.line.outputs.base != ''
+        with:
+          ref: ${{ steps.line.outputs.base }}
+          persist-credentials: false
+
+      - name: The version and its contract
+        id: target
+        if: steps.line.outputs.base != ''
+        env:
+          VERSION: ${{ steps.line.outputs.version }}
+          BASE: ${{ steps.line.outputs.base }}
+        run: |
+          set -euo pipefail
+          theirs="$(curl -fsSL "https://raw.githubusercontent.com/ansibleforms/ansibleforms/${VERSION}/server/src/rte/socket/protocol.js" | sed -nE 's/^export const SOCKET_CONTRACT = ([0-9]+);$/\1/p')"
+          ours="$(sed -nE 's/^const SocketContract = ([0-9]+)$/\1/p' internal/socket/protocol.go)"
+          now="$(sed -nE 's/^const App = "(.*)"$/\1/p' internal/version/version.go)"
+          echo "AnsibleForms $VERSION speaks contract $theirs, the builder on $BASE $ours ; the builder on $BASE is at $now"
+          {
+            echo "version=$VERSION"
             echo "theirs=$theirs"
             echo "ours=$ours"
             echo "now=$now"
           } >> "$GITHUB_OUTPUT"
 
       - name: Another contract needs the builder taught first
-        if: steps.target.outputs.theirs != steps.target.outputs.ours
+        if: steps.line.outputs.base != '' && steps.target.outputs.theirs != steps.target.outputs.ours
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.target.outputs.version }}
           THEIRS: ${{ steps.target.outputs.theirs }}
+          BASE: ${{ steps.line.outputs.base }}
         run: |
           set -euo pipefail
           title="Speak socket contract ${THEIRS} for AnsibleForms ${VERSION}"
           if [ -n "$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[].number')" ]; then
             echo "The issue is open already."; exit 0
           fi
-          gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body "AnsibleForms ${VERSION} speaks socket contract ${THEIRS}. Port what changed in its server/src/rte/socket files into internal/socket, raise SocketContract, then run Follow app release by hand with ${VERSION}."
+          gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body "AnsibleForms ${VERSION} speaks socket contract ${THEIRS}. Port what changed in its server/src/rte/socket files into internal/socket on ${BASE}, raise SocketContract, then run Follow app release by hand with ${VERSION}."
 
       - uses: actions/create-github-app-token@v3
         id: app
-        if: steps.target.outputs.theirs == steps.target.outputs.ours
+        if: steps.line.outputs.base != '' && steps.target.outputs.theirs == steps.target.outputs.ours
         with:
           client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
       - name: Move the version and open the pull request
-        if: steps.target.outputs.theirs == steps.target.outputs.ours
+        if: steps.line.outputs.base != '' && steps.target.outputs.theirs == steps.target.outputs.ours
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           VERSION: ${{ steps.target.outputs.version }}
+          BASE: ${{ steps.line.outputs.base }}
         run: |
           set -euo pipefail
           now="$(sed -nE 's/^const App = "(.*)"$/\1/p' internal/version/version.go)"
           if [ "$(printf '%s\n%s\n' "$now" "$VERSION" | sort -V | tail -1)" = "$now" ]; then
-            echo "The builder is at $now already, nothing to do for $VERSION."; exit 0
+            echo "The builder on $BASE is at $now already, nothing to do for $VERSION."; exit 0
           fi
           sed -i -E "s/^const App = \".*\"$/const App = \"${VERSION}\"/" internal/version/version.go
           python3 - <<'PY'
@@ -111,5 +162,5 @@ jobs:
           git checkout -b "$branch"
           git commit -am "chore: release ${VERSION}"
           git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$branch"
-          url="$(gh pr create -R "$GITHUB_REPOSITORY" --base main --head "$branch" --title "chore: release ${VERSION}" --body "Follows [AnsibleForms ${VERSION}](https://github.com/ansibleforms/ansibleforms/releases/tag/${VERSION}): the builder is released at the same version once this is merged and CI is green.")"
+          url="$(gh pr create -R "$GITHUB_REPOSITORY" --base "$BASE" --head "$branch" --title "chore: release ${VERSION}" --body "Follows [AnsibleForms ${VERSION}](https://github.com/ansibleforms/ansibleforms/releases/tag/${VERSION}) on ${BASE}: the builder is released at the same version once this is merged and CI is green.")"
           gh pr merge "$url" --squash --auto
