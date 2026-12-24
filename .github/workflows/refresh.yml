@@ -1,6 +1,6 @@
 name: Refresh image
 
-# Rebuilds the image of the latest release every week and pushes it again under its own tags
+# Rebuilds the image of the latest release every day and pushes it again under its own tags
 # (x.y.z, x.y, x and latest). A release's image is otherwise frozen on the day it was published :
 # this gives it Alpine's security fixes (the Dockerfile runs apk upgrade) between releases.
 #
@@ -16,8 +16,8 @@ name: Refresh image
 
 on:
   schedule:
-    # Mondays 05:23 UTC, as the app's and the RTE's images are refreshed
-    - cron: '23 5 * * 1'
+    # every day at 05:23 UTC, as the app's and the RTE's images are refreshed
+    - cron: '23 5 * * *'
   workflow_dispatch:
 
 permissions:
