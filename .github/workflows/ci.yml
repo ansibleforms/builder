@@ -86,9 +86,6 @@ jobs:
   image:
     name: Image
     runs-on: ubuntu-latest
-    env:
-      # the cosign that checks the signature : the builder ships none
-      COSIGN_IMAGE: ghcr.io/sigstore/cosign/cosign:v3.1.4
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -120,16 +117,15 @@ jobs:
         run: |
           set -euo pipefail
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
-          docker run -d --name registry --network host registry:2
+          docker compose -f .github/images/compose.yml up -d registry
           docker run -d --name buildkitd --network host \
             --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
             --entrypoint rootlesskit ansibleforms-rte-builder:ci \
             buildkitd --oci-worker-no-process-sandbox --addr tcp://127.0.0.1:1234 --root /home/node/work/root
           for i in $(seq 1 30); do nc -z 127.0.0.1 1234 && break; sleep 1; done
           nc -z 127.0.0.1 1234 || { docker logs buildkitd; exit 1; }
-          id=$(docker create "$COSIGN_IMAGE")
-          docker cp "$id:/ko-app/cosign" "$RUNNER_TEMP/cosign"
-          docker rm "$id"
+          docker compose -f .github/images/compose.yml create cosign
+          docker cp "$(docker compose -f .github/images/compose.yml ps -aq cosign):/ko-app/cosign" "$RUNNER_TEMP/cosign"
 
       - name: Build, push and sign through the builder
         env:
