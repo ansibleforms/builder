@@ -7,7 +7,7 @@ The changes made to the builder between two releases wait under Unreleased and g
 
 ### Changed
 
-- **The image is rebuilt every week,** under the same tags, with Alpine's security fixes.
+- **The image is rebuilt every day,** under the same tags, with Alpine's security fixes.
 
 ## 7.13.0
 
