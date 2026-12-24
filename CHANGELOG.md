@@ -5,6 +5,10 @@ The changes made to the builder between two releases wait under Unreleased and g
 
 ## Unreleased
 
+### Changed
+
+- **The image is rebuilt every week,** under the same tags, with Alpine's security fixes.
+
 ## 7.13.0
 
 The RTE builder of [AnsibleForms 7.13.0](https://github.com/ansibleforms/ansibleforms/releases/tag/7.13.0).
