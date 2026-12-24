@@ -5,13 +5,16 @@ version: 2
 
 # Keeps the Go modules, the image's pins (Go, Alpine, BuildKit) and the workflow actions up to
 # date. Never grouped : one pull request per dependency, majors included (read their changelog).
+#
+# Every entry is checked every day at 05:00 UTC, weekends included (`daily` leaves them out).
 
 updates:
   - package-ecosystem: gomod
     open-pull-requests-limit: 100
     directory: /
     schedule:
-      interval: weekly
+      interval: cron
+      cronjob: '0 5 * * *'
     commit-message:
       prefix: build
       include: scope
@@ -21,7 +24,8 @@ updates:
     open-pull-requests-limit: 100
     directory: /
     schedule:
-      interval: weekly
+      interval: cron
+      cronjob: '0 5 * * *'
     commit-message:
       prefix: build
       include: scope
@@ -31,6 +35,7 @@ updates:
     open-pull-requests-limit: 100
     directory: /
     schedule:
-      interval: weekly
+      interval: cron
+      cronjob: '0 5 * * *'
     commit-message:
       prefix: ci
