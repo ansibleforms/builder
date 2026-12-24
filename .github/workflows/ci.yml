@@ -106,7 +106,7 @@ jobs:
       - name: Smoke test the image
         run: |
           set -euo pipefail
-          for tool in "buildkitd --version" "rootlesskit --version" "ansibleforms-rte-builder version"; do
+          for tool in "buildkitd --version" "rootlesskit --version" "runc --version" "ansibleforms-rte-builder version"; do
             docker run --rm --entrypoint sh ansibleforms-rte-builder:ci -c "$tool"
           done
           # without its settings it refuses to start (exit 1), saying why
