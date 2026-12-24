@@ -30,6 +30,16 @@ updates:
       prefix: build
       include: scope
 
+  # the registry and the cosign CI tests with
+  - package-ecosystem: docker-compose
+    open-pull-requests-limit: 100
+    directory: /.github/images
+    schedule:
+      interval: cron
+      cronjob: '0 5 * * *'
+    commit-message:
+      prefix: ci
+
   - package-ecosystem: github-actions
 
     open-pull-requests-limit: 100
