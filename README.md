@@ -38,21 +38,20 @@ The controller's Designer defines the RTE images; the builder builds each one as
 - **Architectures:** `amd64`, `arm64` or `all`; the one that is not the host's is emulated with QEMU
 - **Any release:** it works with every controller that speaks the same socket contract
 
-## Documentation
+## The AnsibleForms ecosystem
 
-The builder's reference lives on [ansibleforms.com](https://ansibleforms.com), with the rest of the AnsibleForms documentation:
+The repositories that make up AnsibleForms:
 
-| Page | What it covers |
-|---|---|
-| [The installer](https://ansibleforms.com/installation/installer.html#a-builder) | Installing a builder with the installer's Builder role |
-| [Installing it](https://ansibleforms.com/rte/builder.html#installing-it) | The installer, Helm or by hand, and what each needs |
-| [Joining the controller](https://ansibleforms.com/rte/builder.html#joining-the-controller) | A join token, or an admin's approval under Connections > Builders |
-| [Docker](https://ansibleforms.com/rte/builder.html#docker) | Running it by hand with `docker run`, or as a Docker Compose service |
-| [Podman](https://ansibleforms.com/rte/builder.html#podman) | Running it on Podman, rootful or rootless, and `BUILDKIT_SNAPSHOTTER` |
-| [amd64 and arm64](https://ansibleforms.com/rte/builder.html#amd64-and-arm64) | Building for the other architecture, with QEMU on the host |
-| [Kubernetes with Helm](https://ansibleforms.com/installation/kubernetes.html#a-builder-on-kubernetes) | Installing it with the AnsibleForms chart's builder mode |
-| [Settings](https://ansibleforms.com/rte/builder.html#settings) | Every environment variable it reads, and its default |
-| [Troubleshooting](https://ansibleforms.com/rte/builder.html#troubleshooting) | What a failed build or a refused push usually means |
+| Repository | Description |
+| ---------- | ----------- |
+| [controller](https://github.com/ansibleforms/ansibleforms) | The Controller: self-service forms, Designer, REST API and jobs |
+| [installer](https://github.com/ansibleforms/installer) | Installs or upgrades a Controller, Runner or Builder in one command |
+| [docker](https://github.com/ansibleforms/docker) | Docker Compose setup for the Controller, with MySQL and samples |
+| [helm-charts](https://github.com/ansibleforms/helm-charts) | Helm chart for the Controller and its database on Kubernetes |
+| [runner](https://github.com/ansibleforms/runner) | The Runner: runs the Controller's playbooks and workflows in containers |
+| [builder](https://github.com/ansibleforms/builder) | The Builder: builds the Ansible execution environments |
+| [rte](https://github.com/ansibleforms/rte) | Ready-made Ansible execution environments (RTE): base, core and full |
+| [website](https://github.com/ansibleforms/website) | Source of the documentation at ansibleforms.com |
 
 ## Contributing
 
