@@ -145,5 +145,5 @@ jobs:
           set -euo pipefail
           # the changelog's entry of this version, else a line naming the app release it follows
           awk -v v="## $VERSION" '$0==v{on=1;next} /^## /{if(on)exit} on' CHANGELOG.md > notes.md
-          [ -s notes.md ] || echo "The RTE builder of AnsibleForms $VERSION." > notes.md
+          [ -s notes.md ] || echo "The execution environment builder of AnsibleForms $VERSION." > notes.md
           gh release create "$VERSION" -R "$GITHUB_REPOSITORY" --target "$SHA" --title "$VERSION" --notes-file notes.md --latest="$LATEST" dist/*

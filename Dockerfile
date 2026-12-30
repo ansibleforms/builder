@@ -1,6 +1,7 @@
-# The AnsibleForms RTE builder : builds the RTE images an AnsibleForms controller defines and pushes
-# them to their registry. One Go binary, which also signs (no cosign binary), and a rootless
-# BuildKit, on Alpine. No python, no ansible : what it builds brings its own.
+# The AnsibleForms Execution Environment Builder : builds the execution environment images an
+# AnsibleForms controller defines and pushes them to their registry. One Go binary, which also
+# signs (no cosign binary), and a rootless BuildKit, on Alpine. No python, no ansible : what it
+# builds brings its own.
 #
 #   docker run -d --name af-builder \
 #     --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
@@ -49,8 +50,8 @@ FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c60
 ARG VERSION=
 LABEL org.opencontainers.image.source="https://github.com/ansibleforms/builder" \
       org.opencontainers.image.url="https://ansibleforms.com" \
-      org.opencontainers.image.title="AnsibleForms RTE builder" \
-      org.opencontainers.image.description="Builds the RTE images an AnsibleForms controller defines, and pushes them to their registry" \
+      org.opencontainers.image.title="AnsibleForms Execution Environment Builder" \
+      org.opencontainers.image.description="Builds the execution environment images an AnsibleForms controller defines, and pushes them to their registry" \
       org.opencontainers.image.licenses="GPL-3.0" \
       org.opencontainers.image.version="${VERSION}"
 

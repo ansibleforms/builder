@@ -1,6 +1,6 @@
-# Contributing to the AnsibleForms RTE Builder
+# Contributing to the AnsibleForms Execution Environment Builder
 
-Thanks for helping out. This repository is the builder of the RTE images an AnsibleForms controller defines.
+Thanks for helping out. This repository is the builder of the execution environment images an AnsibleForms controller defines.
 The application itself lives in [ansibleforms/ansibleforms](https://github.com/ansibleforms/ansibleforms).
 
 ## Table of contents
@@ -46,7 +46,7 @@ docker build -t ansibleforms-rte-builder:dev .
 `TestRealBuild` builds and pushes a real image when `E2E_BUILDKIT_HOST` names a BuildKit and `E2E_REGISTRY` a plain http registry;
 with `E2E_COSIGN`, a cosign binary, it also signs the image and checks the signature with `cosign verify`, as CI does.
 
-To try it against a controller, run the image as the README shows, with a join token made in the Designer's RTE builders.
+To try it against a controller, run the image as the README shows, with a join token made under Connections > Builders.
 
 ---
 
