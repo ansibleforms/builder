@@ -2,7 +2,8 @@
 // controller defines (in its Designer) and pushes them to their registry. It dials the controller
 // and keeps one WebSocket open (internal/socket), is handed its builds, one at a time unless
 // BUILDER_MAX_JOBS says more (internal/builder), builds with BuildKit (internal/buildkit) and
-// signs with the team's cosign key (internal/sign). It never reads the controller's database nor its repositories, and runs no playbook.
+// signs with the team's cosign key (internal/sign). It never reads the controller's database nor
+// its repositories, and runs no playbook.
 //
 //	ansibleforms-rte-builder [command]
 package main

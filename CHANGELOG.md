@@ -1,13 +1,13 @@
 # Changelog
 
-Each release of the RTE builder has the version of the AnsibleForms release it follows, and is published with it.
+Each release of the execution environment builder has the version of the AnsibleForms release it follows, and is published with it.
 The changes made to the builder between two releases wait under Unreleased and go out with the next one.
 
 ## Unreleased
 
 ## 7.14.0
 
-The RTE builder of [AnsibleForms 7.14.0](https://github.com/ansibleforms/ansibleforms/releases/tag/7.14.0).
+The execution environment builder of [AnsibleForms 7.14.0](https://github.com/ansibleforms/ansibleforms/releases/tag/7.14.0).
 
 ### Changed
 
@@ -15,7 +15,7 @@ The RTE builder of [AnsibleForms 7.14.0](https://github.com/ansibleforms/ansible
 
 ## 7.13.0
 
-The RTE builder of [AnsibleForms 7.13.0](https://github.com/ansibleforms/ansibleforms/releases/tag/7.13.0).
+The execution environment builder of [AnsibleForms 7.13.0](https://github.com/ansibleforms/ansibleforms/releases/tag/7.13.0).
 
 ### Changed
 
@@ -23,19 +23,19 @@ The RTE builder of [AnsibleForms 7.13.0](https://github.com/ansibleforms/ansible
 
 ## 7.12.0
 
-The RTE builder of [AnsibleForms 7.12.0](https://github.com/ansibleforms/ansibleforms/releases/tag/7.12.0).
+The execution environment builder of [AnsibleForms 7.12.0](https://github.com/ansibleforms/ansibleforms/releases/tag/7.12.0).
 
 ## 7.11.0
 
-The RTE builder of [AnsibleForms 7.11.0](https://github.com/ansibleforms/ansibleforms/releases/tag/7.11.0).
+The execution environment builder of [AnsibleForms 7.11.0](https://github.com/ansibleforms/ansibleforms/releases/tag/7.11.0).
 
 ## 7.10.0
 
-The RTE builder of [AnsibleForms 7.10.0](https://github.com/ansibleforms/ansibleforms/releases/tag/7.10.0).
+The execution environment builder of [AnsibleForms 7.10.0](https://github.com/ansibleforms/ansibleforms/releases/tag/7.10.0).
 
 ## 7.9.0
 
-The RTE builder of [AnsibleForms 7.9.0](https://github.com/ansibleforms/ansibleforms/releases/tag/7.9.0).
+The execution environment builder of [AnsibleForms 7.9.0](https://github.com/ansibleforms/ansibleforms/releases/tag/7.9.0).
 
 ### Added
 
@@ -50,7 +50,7 @@ The RTE builder of [AnsibleForms 7.9.0](https://github.com/ansibleforms/ansiblef
 
 ## 7.8.0
 
-The RTE builder of [AnsibleForms 7.8.0](https://github.com/ansibleforms/ansibleforms/releases/tag/7.8.0).
+The execution environment builder of [AnsibleForms 7.8.0](https://github.com/ansibleforms/ansibleforms/releases/tag/7.8.0).
 
 ### Changed
 
@@ -59,16 +59,16 @@ The RTE builder of [AnsibleForms 7.8.0](https://github.com/ansibleforms/ansiblef
 
 ## 7.7.0
 
-The RTE builder of [AnsibleForms 7.7.0](https://github.com/ansibleforms/ansibleforms/releases/tag/7.7.0).
+The execution environment builder of [AnsibleForms 7.7.0](https://github.com/ansibleforms/ansibleforms/releases/tag/7.7.0).
 
 ## 7.6.0
 
-The first release of the RTE builder, published with the version of the latest AnsibleForms release.
-It needs a controller with the Designer's RTE images and builders, AnsibleForms 7.9.0 and later:
+The first release of the execution environment builder, published with the version of the latest AnsibleForms release.
+It needs a controller with the Designer's execution environments and builders, AnsibleForms 7.9.0 and later:
 a 7.6.0 controller does not know builders.
 
 ### Added
 
-- **Builds the RTE images a controller defines:** joins it, builds each image with BuildKit, pushes it to its registry
+- **Builds the execution environment images a controller defines:** joins it, builds each image with BuildKit, pushes it to its registry
 - **Signs and lists:** cosign signatures, offline, and an SBOM pushed with the image
 - **Live log:** every line of a build reaches the controller's job, its secrets masked
