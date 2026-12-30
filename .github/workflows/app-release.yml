@@ -152,7 +152,7 @@ jobs:
           log = open("CHANGELOG.md").read()
           m = re.search(r"(?s)^## Unreleased\n(.*?)(?=^## |\Z)", log, re.M)
           body = m.group(1).strip("\n") if m else ""
-          entry = f"## Unreleased\n\n## {v}\n\nThe RTE builder of [AnsibleForms {v}](https://github.com/ansibleforms/ansibleforms/releases/tag/{v}).\n" + (f"\n{body}\n" if body else "") + "\n"
+          entry = f"## Unreleased\n\n## {v}\n\nThe execution environment builder of [AnsibleForms {v}](https://github.com/ansibleforms/ansibleforms/releases/tag/{v}).\n" + (f"\n{body}\n" if body else "") + "\n"
           log = log[:m.start()] + entry + log[m.end():] if m else log + "\n" + entry
           open("CHANGELOG.md", "w").write(log)
           PY

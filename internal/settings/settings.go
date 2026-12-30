@@ -33,7 +33,8 @@ func NodeID() string {
 	return fmt.Sprintf("builder-%s-%d", host, Port())
 }
 
-// BuilderName is its name in the Designer's RTE builders (RTE_NAME), its node id by default.
+// BuilderName is its name under the controller's Connections > Builders (RTE_NAME), its node id
+// by default.
 //
 // Returns:
 //

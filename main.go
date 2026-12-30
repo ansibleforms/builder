@@ -1,9 +1,9 @@
-// Command ansibleforms-rte-builder builds the RTE images an AnsibleForms controller defines (its
-// Designer's RTE images) and pushes them to their registry. It dials the controller and keeps
-// one WebSocket open (internal/socket), is handed its builds, one at a time unless
-// BUILDER_MAX_JOBS says more (internal/builder), builds
-// with BuildKit (internal/buildkit) and signs with the team's cosign key (internal/sign). It
-// never reads the controller's database nor its repositories, and runs no playbook.
+// Command ansibleforms-rte-builder builds the execution environment images an AnsibleForms
+// controller defines (in its Designer) and pushes them to their registry. It dials the controller
+// and keeps one WebSocket open (internal/socket), is handed its builds, one at a time unless
+// BUILDER_MAX_JOBS says more (internal/builder), builds with BuildKit (internal/buildkit) and
+// signs with the team's cosign key (internal/sign). It never reads the controller's database nor
+// its repositories, and runs no playbook.
 //
 //	ansibleforms-rte-builder [command]
 package main
@@ -32,7 +32,7 @@ import (
 // usage lists the commands (--help). The builder takes its settings from its environment
 // (.env.example lists them), so it has no flags.
 func usage() {
-	fmt.Fprint(os.Stderr, `AnsibleForms RTE Builder
+	fmt.Fprint(os.Stderr, `AnsibleForms Execution Environment Builder
 
   ansibleforms-rte-builder [command]
 

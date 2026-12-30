@@ -30,9 +30,9 @@ The controller decides what to build; the builder builds it, and knows nothing e
 
 ## How it works
 
-The controller's Designer defines the RTE images; the builder builds each one as a job:
+The controller's Designer defines the execution environments; the builder builds each one as a job:
 
-- **Defined in the Designer:** it writes each runtime environment's Dockerfile
+- **Defined in the Designer:** it writes each execution environment's Dockerfile
 - **A build is a job:** handed to an online builder, its log and result coming back as the job's
 - **Sealed secrets:** the registry login and the signing key come sealed for that builder only
 - **Architectures:** `amd64`, `arm64` or `all`; the one that is not the host's is emulated with QEMU
@@ -50,7 +50,7 @@ The repositories that make up AnsibleForms:
 | [helm-charts](https://github.com/ansibleforms/helm-charts) | Helm chart for the Controller and its database on Kubernetes |
 | [runner](https://github.com/ansibleforms/runner) | The Runner: runs the Controller's playbooks and workflows in containers |
 | [builder](https://github.com/ansibleforms/builder) | The Builder: builds the Ansible execution environments |
-| [rte](https://github.com/ansibleforms/rte) | Ready-made Ansible execution environments (RTE): base, core and full |
+| [rte](https://github.com/ansibleforms/rte) | Ready-made Ansible execution environments: base, core and full |
 | [website](https://github.com/ansibleforms/website) | Source of the documentation at ansibleforms.com |
 
 ## Contributing

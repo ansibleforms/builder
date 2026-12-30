@@ -473,7 +473,7 @@ func (b *Builder) runBuild(ctx context.Context, jobID int64, s spec, sec secrets
 		artifacts["signed"] = true
 		b.say(jobID, "Signed "+signed, "stdout")
 	}
-	status, message = "success", fmt.Sprintf("RTE image %s built and pushed", s.Ref)
+	status, message = "success", fmt.Sprintf("Execution environment image %s built and pushed", s.Ref)
 }
 
 // contains tells whether a list holds a value.
@@ -559,7 +559,7 @@ func (b *Builder) onRun(s *socket.Session, msg socket.Message) {
 		return
 	}
 	if msg["build"] == nil {
-		refuse("this is a builder: it builds RTE images, it runs no playbook", false)
+		refuse("this is a builder: it builds execution environment images, it runs no playbook", false)
 		return
 	}
 	if isStopping() {
@@ -711,7 +711,7 @@ func (b *Builder) Handle(s *socket.Session, msg socket.Message) {
 		}
 		logger.Notice("Builder '%s': connected to the controller (node %s)", settings.BuilderName(), node)
 		if truthy(msg["pending"]) {
-			logger.Warning("Builder '%s': waiting for an admin to approve it in the Designer's RTE builders", settings.BuilderName())
+			logger.Warning("Builder '%s': waiting for an admin to approve it under Connections > Builders", settings.BuilderName())
 		}
 		for id := range b.jobs {
 			b.pump(id)
